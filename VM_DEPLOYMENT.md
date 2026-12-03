@@ -172,23 +172,24 @@ Na **mašini sa internetom**:
 ```bash
 ./scripts/postgres-image-prepare.sh          # jednom (ili kad se mijenja verzija)
 ./scripts/vm-frontend-baseimage-prepare.sh   # jednom (ili kad se mijenja verzija nginx-a)
-./scripts/vm-deps-build.sh                   # kad se mijenja backend/package*.json
+./scripts/vm-deps-build.sh                   # kad se mijenja package*.json
+./scripts/vm-backend-pack.sh                 # svaki put kad se mijenja backend ili shared kod (~1-2 MB)
 ./scripts/vm-frontend-build.sh               # svaki put kad se mijenja frontend kod
 ```
 Svaka skripta na kraju ispisuje tačnu `scp` komandu za prenos artefakta.
 
-Na **VM-u** (nakon što su artefakti prebačeni, npr. u `/tmp/`):
+Na **VM-u** (nakon što su artefakti prebačeni u `artifacts/`):
 ```bash
 docker compose -f docker-compose.vm.traefik.yml up -d
 
 ./scripts/postgres-image-load.sh /tmp/postgres-images-<tag>.tar.gz
 docker compose -f docker-compose.vm.db.yml up -d
 
-./scripts/vm-deps-load.sh /tmp/simtracker-backend-deps-<tag>.tar.gz
-./scripts/vm-backend-build.sh           # pita da li odmah podići kontejner
+./scripts/vm-deps-load.sh artifacts/simtracker-backend-deps-<tag>.tar.gz
+./scripts/vm-backend-build.sh artifacts/backend-code-<tag>.tar.gz   # raspakuje kod, builda i pita za restart
 
 ./scripts/vm-frontend-baseimage-load.sh /tmp/frontend-baseimage-<tag>.tar.gz
-./scripts/vm-frontend-deploy.sh /tmp/frontend-dist-<tag>.tar.gz
+./scripts/vm-frontend-deploy.sh artifacts/frontend-dist-<tag>.tar.gz
 ```
 
 Prva migracija baze (poslije prvog podizanja backend-a):
@@ -199,17 +200,20 @@ docker exec -it sim-tracker-backend-vm sh -c "npx prisma migrate deploy"
 
 ### 6.2. Svakodnevni update (samo izmjena koda, bez novih zavisnosti)
 
-Na VM-u, direktno, bez interneta:
+Na **mašini sa internetom** (`git pull` pa pakovanje artefakata):
 ```bash
-git pull   # na vm-deploy grani
-./scripts/vm-backend-build.sh      # ako se mijenjao backend
-./scripts/vm-frontend-deploy.sh    # ako se mijenjao frontend (dist mora biti
-                                    # unaprijed pripremljen i prebačen — vidi 6.1)
+./scripts/vm-backend-pack.sh       # ako se mijenjao backend/ ili packages/shared/ (~1-2 MB)
+./scripts/vm-frontend-build.sh     # ako se mijenjao frontend/ ili packages/shared/
 ```
-Napomena: frontend i dalje zahtijeva da je `dist/` unaprijed napravljen na
-mašini sa internetom (`vm-frontend-build.sh`) i prebačen — VM sam ne builda
-frontend kod. Za backend, ako se `backend/package*.json` nije mijenjao,
-`vm-backend-build.sh` je jedina potrebna komanda, potpuno offline.
+Prebaciti generisane `.tar.gz` fajlove iz `artifacts/` na VM (`scp`), pa na **VM-u**:
+```bash
+./scripts/vm-backend-build.sh      # automatski uzima najnoviji artifacts/backend-code-*.tar.gz
+./scripts/vm-frontend-deploy.sh    # automatski uzima najnoviji artifacts/frontend-dist-*.tar.gz
+```
+Ako su dodane nove Prisma migracije u `backend/prisma/migrations/`, nakon podizanja backenda pokrenuti:
+```bash
+docker exec -it sim-tracker-backend-vm sh -c "npx prisma migrate deploy"
+```
 
 Provjere (isto kao ranije):
 ```bash
