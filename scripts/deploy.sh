@@ -18,27 +18,30 @@ print_header() {
 
 vm_menu() {
   echo -e "\n${c_bold}-- VM (zatvoreni sistem, bez interneta) --${c_reset}"
-  echo "  1) Trebamo li novi deps image (promijenjene zavisnosti)?"
-  echo "     -> gradi se NA MAŠINI SA INTERNETOM, pa se prenosi na VM"
-  echo "  2) Backend (app kod, offline build NA VM-u, koristi postojeći deps image. Kopira se na VM fajl sa izmjenjenim kodom i builduje se tamo sa ovom opcijom)"
-  echo "  3) Frontend — build dist-a (NA MAŠINI SA INTERNETOM - kada su izmjene na kodu frontenda buildamo na mašini sa internetom i pratimo korake)"
-  echo "  4) Frontend — deploy već pripremljenog dist-a (NA VM-u, offline)"
-  echo "  5) Postgres/pgAdmin image-i — priprema (NA MAŠINI SA INTERNETOM)"
-  echo "  6) Postgres/pgAdmin image-i — učitavanje (NA VM-u, offline)"
-  echo "  7) Frontend base image (nginx:alpine) — priprema (NA MAŠINI SA INTERNETOM, samo jednom)"
-  echo "  8) Frontend base image (nginx:alpine) — učitavanje (NA VM-u, offline, samo jednom)"
-  echo "  9) Nazad"
-  read -r -p "Izbor [1-9]: " vmc
+  echo "   1) Backend deps image — build & export .tar.gz (NA MAŠINI SA INTERNETOM, kad se mijenja package.json)"
+  echo "   2) Backend deps image — učitavanje .tar.gz na VM (NA VM-u, offline)"
+  echo "   3) Backend kod — pakovanje backend-code-*.tar.gz (NA MAŠINI SA INTERNETOM, ~1–2 MB)"
+  echo "   4) Backend — raspakivanje koda + offline build & deploy (NA VM-u, offline)"
+  echo "   5) Frontend — build dist-a (NA MAŠINI SA INTERNETOM)"
+  echo "   6) Frontend — deploy već pripremljenog dist-a (NA VM-u, offline)"
+  echo "   7) Postgres/pgAdmin image-i — priprema (NA MAŠINI SA INTERNETOM)"
+  echo "   8) Postgres/pgAdmin image-i — učitavanje (NA VM-u, offline)"
+  echo "   9) Frontend base image (nginx:alpine) — priprema (NA MAŠINI SA INTERNETOM, samo jednom)"
+  echo "  10) Frontend base image (nginx:alpine) — učitavanje (NA VM-u, offline, samo jednom)"
+  echo "  11) Nazad"
+  read -r -p "Izbor [1-11]: " vmc
   case "$vmc" in
     1) ./vm-deps-build.sh ;;
-    2) ./vm-backend-build.sh ;;
-    3) ./vm-frontend-build.sh ;;
-    4) ./vm-frontend-deploy.sh ;;
-    5) ./postgres-image-prepare.sh ;;
-    6) ./postgres-image-load.sh ;;
-    7) ./vm-frontend-baseimage-prepare.sh ;;
-    8) ./vm-frontend-baseimage-load.sh ;;
-    9) return ;;
+    2) ./vm-deps-load.sh ;;
+    3) ./vm-backend-pack.sh ;;
+    4) ./vm-backend-build.sh ;;
+    5) ./vm-frontend-build.sh ;;
+    6) ./vm-frontend-deploy.sh ;;
+    7) ./postgres-image-prepare.sh ;;
+    8) ./postgres-image-load.sh ;;
+    9) ./vm-frontend-baseimage-prepare.sh ;;
+    10) ./vm-frontend-baseimage-load.sh ;;
+    11) return ;;
     *) warn "Nepoznat izbor." ;;
   esac
 }
