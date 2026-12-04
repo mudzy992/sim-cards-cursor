@@ -58,7 +58,9 @@ find "${STAGE_DIR}" -depth -name '.env*' ! -name '.env.example' -exec rm -rf {} 
 
 (cd "${STAGE_DIR}" && tar -czf "${OUT_FILE}" packages/shared backend .dockerignore)
 
-if tar -tzf "${OUT_FILE}" | grep -E '(^|/)\.env(\.|$)' | grep -qv '\.env\.example$'; then
+ARCHIVE_LIST="$(tar -tzf "${OUT_FILE}")"
+ENV_MATCHES="$(grep -E '(^|/)\.env(\.|$)' <<<"$ARCHIVE_LIST" || true)"
+if [[ -n "$ENV_MATCHES" ]] && grep -qv '\.env\.example$' <<<"$ENV_MATCHES"; then
   err "Sigurnosna provjera nije prošla: u arhivi je pronađen .env fajl!"
   rm -f "${OUT_FILE}"
   exit 1
