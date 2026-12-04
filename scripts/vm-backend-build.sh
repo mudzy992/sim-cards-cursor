@@ -45,13 +45,15 @@ if [[ -n "$FILE" ]]; then
     exit 1
   fi
 
-  if ! tar -tzf "$FILE" | grep -q '^backend/package\.json$' || \
-     ! tar -tzf "$FILE" | grep -q '^packages/shared/package\.json$'; then
+  ARCHIVE_LIST="$(tar -tzf "$FILE")"
+  if ! grep -Eq '^\.?/?backend/package\.json$' <<<"$ARCHIVE_LIST" || \
+     ! grep -Eq '^\.?/?packages/shared/package\.json$' <<<"$ARCHIVE_LIST"; then
     err "Arhiva '${FILE}' ne sadrži očekivane backend/ i packages/shared/ fajlove."
     exit 1
   fi
 
-  if tar -tzf "$FILE" | grep -E '(^|/)\.env(\.|$)' | grep -qv '\.env\.example$'; then
+  ENV_MATCHES="$(grep -E '(^|/)\.env(\.|$)' <<<"$ARCHIVE_LIST" || true)"
+  if [[ -n "$ENV_MATCHES" ]] && grep -qv '\.env\.example$' <<<"$ENV_MATCHES"; then
     err "Arhiva '${FILE}' sadrži .env fajl koji bi mogao ugroziti backend/.env.prod — prekidam!"
     exit 1
   fi
